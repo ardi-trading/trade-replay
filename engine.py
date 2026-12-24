@@ -1,0 +1,58 @@
+import random
+import math
+import json
+from pathlib import Path
+
+
+def bars(mode: int) -> list[dict]:
+    rng = random.Random(9)
+    p, result = 100.0, []
+    for i in range(240):
+        drift = [0.08, (100 - p) * 0.2, 0, 0][mode]
+        close = p + rng.gauss(drift, [0.2, 0.28, 0.8, 0.35][mode])
+        result.append(
+            dict(
+                o=p,
+                c=close,
+                h=max(p, close) + rng.random() * 0.2,
+                l=min(p, close) - rng.random() * 0.2,
+                v=rng.randint(5, 30) * (1 if mode == 3 else 10),
+                oi=5000 + rng.randint(-50, 50) + i,
+                funding=0.001 * math.sin(i / 50),
+            )
+        )
+        p = close
+    return result
+
+
+def plan(
+    price: float, direction: int, budget: float, distance: float, target: float
+) -> dict:
+    if (
+        min(price, budget, distance, target) <= 0
+        or direction not in (-1, 1)
+        or budget < distance
+    ):
+        raise ValueError("invalid risk plan")
+    return dict(
+        size=math.floor(budget / distance),
+        stop=price - direction * distance,
+        target=price + direction * target,
+        ratio=target / distance,
+    )
+
+
+def exit_price(bar: dict, trade: dict, direction: int, slip: float) -> float | None:
+    lo, hi = (bar["l"], bar["h"]) if direction == 1 else (bar["h"], bar["l"])
+    if direction * (lo - trade["stop"]) <= 0:
+        return trade["stop"] - direction * slip
+    if direction * (hi - trade["target"]) >= 0:
+        return trade["target"]
+    return None
+
+
+if __name__ == "__main__":
+    Path("docs/sample.js").write_text(
+        "const data=" + json.dumps([bars(i) for i in range(4)])
+    )
+    print(plan(100, 1, 50, 1, 2))
