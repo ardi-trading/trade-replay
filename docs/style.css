@@ -58,3 +58,11 @@ svg{background:repeating-linear-gradient(#101d29,#101d29 49px,#22303c 50px)}
 
 .help{grid-column:1/-1;order:-1;font-size:15px}.help summary{color:var(--mint);font-weight:600;padding:8px 0}.help p{max-width:90ch}
 aside{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+button,select,input{font-family:inherit}
+main{min-width:0}header p{font-size:17px}
+@media(max-width:720px){main{width:94%!important}h1{font-size:34px!important}}
+main{width:97%;max-width:none}body{font:15px/1.45 'Segoe UI',system-ui,sans-serif}
+h1{font-style:italic}h2{font-weight:500;letter-spacing:.01em}
+.stats strong{font:600 18px 'Lucida Console',monospace}
+@media(min-width:1150px){aside{width:22%;max-width:385px}#view{margin-right:min(24%,410px)}header p{flex-basis:auto;margin-left:auto}nav{padding:12px 0}}

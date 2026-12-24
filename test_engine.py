@@ -18,3 +18,11 @@ class Validation(unittest.TestCase):
         self.assertEqual(e.plan(100, -1, 50, 1, 2)["size"], 50)
         with self.assertRaises(ValueError):
             e.plan(100, 1, 1, 1, 2, 0.15)
+
+    def test_extension(self):
+        p = e.plan(100, 1, 50, 1, 2)
+        self.assertAlmostEqual(e.exit_price(dict(o=96, l=95, h=97), p, 1, 0.15), 95.85)
+        q = e.plan(100, -1, 50, 1, 2)
+        self.assertAlmostEqual(
+            e.exit_price(dict(o=103, l=102, h=104), q, -1, 0.15), 103.15
+        )

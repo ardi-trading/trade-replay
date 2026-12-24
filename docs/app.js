@@ -1,7 +1,7 @@
 let tick = 30,
     position = null,
     log = []
-controls(select('Scenario', 'Trend|Range|Volatile|Thin') + select('Frame', '1 min|5 min|15 min') + select('Speed', '1×|2×|4×') + play() + button('Export journal', () => download(log)) + button('Rewind 10', () => {
+controls(select('Scenario', 'Trend|Range|Volatile|Thin') + select('Frame', '1 min|5 min|15 min') + select('Speed', '1×|2×|4×') + play() + button('Export journal', () => download(log.filter(t => t.scenario === val('Scenario') && t.end <= tick))) + button('Rewind 10', () => {
         pauseReplay();
         tick = Math.max(1, tick - 10);
         position = null
@@ -67,6 +67,7 @@ function closeTrade(exit, tag) {
         pnl = (exit - p.p) * p.d * p.n
     log.unshift({
         ...p,
+        stopMiss: tag.includes('stop') || tag === 'Stop' ? Math.abs(p.stop - exit) : null,
         exit,
         tag,
         end: tick,
@@ -85,8 +86,10 @@ function step() {
         p = position
     if (tick === 240) pauseReplay();
     if (!p) return
-    if (p.d === 1 ? x.l <= p.stop : x.h >= p.stop) closeTrade(p.stop - p.d * slip(), 'Stop')
-    else if (p.d === 1 ? x.h >= p.target : x.l <= p.target) closeTrade(p.target, 'Target')
+    if (p.d === 1 ? x.l <= p.stop : x.h >= p.stop) {
+        const trigger = p.d === 1 ? Math.min(p.stop, x.o) : Math.max(p.stop, x.o)
+        closeTrade(trigger - p.d * slip(), trigger === p.stop ? 'Stop' : 'Gap stop')
+    } else if (p.d === 1 ? x.h >= p.target : x.l <= p.target) closeTrade(p.target, 'Target')
     else if (tick === 240) closeTrade(price() - p.d * slip(), 'End')
 }
 
@@ -124,7 +127,7 @@ function render() {
         vol = Math.sqrt(sum(recent.map(b => (b.c - b.o) ** 2)) / recent.length)
     const change = x.c - recent[0].o
     const visible = log.filter(t => t.scenario === val('Scenario') && t.end <= tick)
-    view('<p>Rewind or a scenario change clears open plans. Completed notes reappear at their exit minute. Export before leaving.</p>' + stats({
+    view('<p>Rewind or a scenario change clears open plans. Completed notes reappear at their exit minute. Export saves visible trades only.</p>' + stats({
             Minute: tick,
             Last: f(x.c),
             'RMS move': f(vol),
@@ -143,8 +146,8 @@ function render() {
             'Slip / unit': slip(),
             'Stop loss incl. slip': f(p.n * p.risk),
             'Budget': p.b
-        }) + '<p>' + (p.n * p.risk > p.b + 1e-8 ? 'Over budget at the modeled stop.' : 'Within budget at the modeled stop.') + ' A stop can fill worse than its trigger. Compare sizing modes before entering.</p>') +
-        panel('Journal • ' + visible.filter(t => t.n * t.risk <= t.b + 1e-8).length + ' of ' + visible.length + ' entries sized within budget', table(['Time', 'Side / size', 'Stop / target', 'Thesis', 'Entry → exit', 'Outcome', 'P&L', 'Budget', 'Plan at entry', 'Result / budget', 'Review'], visible.map((t, i) => [t.start + '–' + t.end, t.d * t.n, f(t.stop) + ' / ' + f(t.target), escapeText(t.why), f(t.p) + ' → ' + f(t.exit), t.tag, f(t.pnl), t.b + (-t.pnl > t.b + 1e-8 ? ' breached' : ' respected'), t.risk * t.n > t.b + 1e-8 ? 'Over budget' : 'Within budget', f(t.pnl / t.b) + '×', button(t.note ? 'Edit analysis' : 'Add analysis', () => {
+        }) + '<p>' + (p.n * p.risk > p.b + 1e-8 ? 'Over budget at the modeled stop.' : 'Within budget at the modeled stop.') + ' Thin and volatile markets can jump between candles. If price opens past your stop, you exit at that worse opening price plus slippage. Miss / unit measures the distance from the intended stop. Compare sizing modes before entering.</p>') +
+        panel('Journal • ' + visible.filter(t => t.n * t.risk <= t.b + 1e-8).length + ' of ' + visible.length + ' entries sized within budget', table(['Time', 'Side / size', 'Stop / target', 'Thesis', 'Entry → exit', 'Outcome', 'Miss / unit', 'P&L', 'Budget', 'Plan at entry', 'Result / budget', 'Review'], visible.map((t, i) => [t.start + '–' + t.end, t.d * t.n, f(t.stop) + ' / ' + f(t.target), escapeText(t.why), f(t.p) + ' → ' + f(t.exit), t.tag, f(t.stopMiss), f(t.pnl), t.b + (-t.pnl > t.b + 1e-8 ? ' breached' : ' respected'), t.risk * t.n > t.b + 1e-8 ? 'Over budget' : 'Within budget', f(t.pnl / t.b) + '×', button(t.note ? 'Edit analysis' : 'Add analysis', () => {
             t.note = prompt('Review your decision', t.note) ?? t.note
         }) + escapeText(t.note)]))))
 }

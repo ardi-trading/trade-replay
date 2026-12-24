@@ -9,6 +9,8 @@ def bars(mode: int) -> list[dict]:
     p, result = 100.0, []
     for i in range(240):
         drift = [0.08, (100 - p) * 0.2, 0, 0][mode]
+        if mode in (2, 3) and i in (40, 90, 165):
+            p += -2 if i != 90 else 2
         close = p + rng.gauss(drift, [0.2, 0.28, 0.8, 0.35][mode])
         result.append(
             dict(
@@ -51,7 +53,11 @@ def plan(
 def exit_price(bar: dict, trade: dict, direction: int, slip: float) -> float | None:
     lo, hi = (bar["l"], bar["h"]) if direction == 1 else (bar["h"], bar["l"])
     if direction * (lo - trade["stop"]) <= 0:
-        return trade["stop"] - direction * slip
+        start = bar.get("o", trade["stop"])
+        trigger = (
+            min(trade["stop"], start) if direction == 1 else max(trade["stop"], start)
+        )
+        return trigger - direction * slip
     if direction * (hi - trade["target"]) >= 0:
         return trade["target"]
     return None
