@@ -1,7 +1,7 @@
 *{box-sizing:border-box}
 :root{color-scheme:dark;--mint:#67eac2;--line:#293846}
 body{margin:0;background:radial-gradient(ellipse at 80% 0,#143039,transparent 42%),#091119;color:#e9f2fa;font:16px/1.55 system-ui,sans-serif}
-main{width:min(1160px,92%);margin:auto;padding-bottom:70px}
+main{margin:auto;padding-bottom:70px}
 nav,footer,.links,.level{display:flex;align-items:center;justify-content:space-between}
 nav,footer{padding:24px 0;border-bottom:1px solid var(--line);font:600 13px monospace;letter-spacing:1px}
 nav a:first-child:before{content:"◢";font-size:22px;margin-right:10px}
@@ -45,7 +45,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 monospace}
 @media(max-width:650px){.stats div{padding:10px}.stats{margin:10px 0}nav{padding:12px 0}}
 
 :root{--mint:#61e3c8;--line:#273340}
-body{background:#080e15}main{width:min(1480px,96%)}
+body{background:#080e15}
 header{display:flex;padding:12px 0}header div{display:flex;flex-wrap:wrap;align-items:center;gap:14px}header h1{font-size:29px;order:-1}header p{flex-basis:100%;order:2;margin:0}
 section,aside,.stats div{background:#0e1924;border-radius:3px}
 aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -62,7 +62,11 @@ aside{grid-template-columns:repeat(2,minmax(0,1fr))}
 button,select,input{font-family:inherit}
 main{min-width:0}header p{font-size:17px}
 @media(max-width:720px){main{width:94%!important}h1{font-size:34px!important}}
-main{width:97%;max-width:none}body{font:15px/1.45 'Segoe UI',system-ui,sans-serif}
+body{font:15px/1.45 'Segoe UI',system-ui,sans-serif}
 h1{font-style:italic}h2{font-weight:500;letter-spacing:.01em}
 .stats strong{font:600 18px 'Lucida Console',monospace}
 @media(min-width:1150px){aside{width:22%;max-width:385px}#view{margin-right:min(24%,410px)}header p{flex-basis:auto;margin-left:auto}nav{padding:12px 0}}
+
+main{width:calc(100% - 2 * clamp(16px,1.25vw,84px));max-width:none;margin-inline:auto}
+main p{max-width:85ch}
+@media(min-width:1500px){.stats div{padding:18px}section{padding:24px}}
