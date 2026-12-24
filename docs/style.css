@@ -34,3 +34,27 @@ svg{width:100%;display:block}
 .card h2{font-size:28px;margin:10px 0}.card svg{margin-bottom:16px}
 .hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center}
 @media(max-width:760px){.grid,.hero{grid-template-columns:1fr;gap:0}section{padding:15px}nav{font-size:11px}header{padding-top:25px}.hero svg{display:none}.stats div{flex-basis:42%}strong{font-size:18px}}
+
+header{padding:24px 0 8px}h1{font-size:clamp(32px,5vw,54px)}header p{margin:6px 0 12px}
+article,aside{padding:22px;background:#142634;border:1px solid var(--line);border-radius:10px}
+article h2{margin:8px 0;font-size:25px;line-height:1.2}
+summary{cursor:pointer;padding:12px 0;border-bottom:1px solid var(--line)}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.45 monospace}
+#error{color:#ed6657}button:focus-visible,summary:focus-visible{outline:3px solid #c28522}
+.stats strong{font-size:18px}section{padding:19px}
+@media(max-width:650px){.stats div{padding:10px}.stats{margin:10px 0}nav{padding:12px 0}}
+
+:root{--mint:#61e3c8;--line:#273340}
+body{background:#080e15}main{width:min(1480px,96%)}
+header{display:flex;padding:12px 0}header div{display:flex;flex-wrap:wrap;align-items:center;gap:14px}header h1{font-size:29px;order:-1}header p{flex-basis:100%;order:2;margin:0}
+section,aside,.stats div{background:#0e1924;border-radius:3px}
+aside{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+aside h2,aside label:has(#reason){grid-column:1/-1}
+aside input,aside select{width:100%;padding:9px 4px;min-width:0}aside button:first-of-type{background:#55ddbf;color:#0b2423}
+#view>p{font-size:13px}.stats{margin:10px 0}.stats div{flex-basis:100px;padding:10px}
+svg{background:repeating-linear-gradient(#101d29,#101d29 49px,#22303c 50px)}
+@media(min-width:980px){aside{float:right;width:300px;margin:0 0 15px 15px;position:sticky;top:10px}#view{margin-right:316px}main>section{clear:both}}
+@media(max-width:979px){main{display:flex;flex-direction:column}#view{display:contents}#view>section:first-of-type,nav,header,#controls,#error,#view>p,#view>.stats{order:-1}aside{margin-bottom:12px}}
+
+.help{grid-column:1/-1;order:-1;font-size:15px}.help summary{color:var(--mint);font-weight:600;padding:8px 0}.help p{max-width:90ch}
+aside{grid-template-columns:repeat(2,minmax(0,1fr))}

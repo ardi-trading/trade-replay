@@ -26,16 +26,22 @@ def bars(mode: int) -> list[dict]:
 
 
 def plan(
-    price: float, direction: int, budget: float, distance: float, target: float
+    price: float,
+    direction: int,
+    budget: float,
+    distance: float,
+    target: float,
+    slip: float = 0,
 ) -> dict:
     if (
         min(price, budget, distance, target) <= 0
         or direction not in (-1, 1)
-        or budget < distance
+        or slip < 0
+        or budget < distance + slip
     ):
         raise ValueError("invalid risk plan")
     return dict(
-        size=math.floor(budget / distance),
+        size=math.floor((budget + 1e-9) / (distance + slip)),
         stop=price - direction * distance,
         target=price + direction * target,
         ratio=target / distance,

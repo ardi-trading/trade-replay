@@ -12,3 +12,9 @@ class Validation(unittest.TestCase):
     def test_invalid(self):
         with self.assertRaises(ValueError):
             e.plan(100, 1, 0, 2, 4)
+
+    def test_risk_before_entry(self):
+        self.assertEqual(e.plan(100, 1, 50, 1, 2, 0.15)["size"], 43)
+        self.assertEqual(e.plan(100, -1, 50, 1, 2)["size"], 50)
+        with self.assertRaises(ValueError):
+            e.plan(100, 1, 1, 1, 2, 0.15)

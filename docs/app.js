@@ -2,20 +2,38 @@ let tick = 30,
     position = null,
     log = []
 controls(select('Scenario', 'Trend|Range|Volatile|Thin') + select('Frame', '1 min|5 min|15 min') + select('Speed', '1×|2×|4×') + play() + button('Export journal', () => download(log)) + button('Rewind 10', () => {
+        pauseReplay();
         tick = Math.max(1, tick - 10);
         position = null
     }) +
-    input('Budget', 50, 1, 1000) + input('StopDistance', 1, .1, 10, .1) + input('TargetDistance', 2, .1, 20, .1) + select('Side', 'Long|Short') +
+    select('Sizing', 'Include slip|Distance only') + input('Budget', 50, 1, 1000) + input('StopDistance', 1, .1, 10, .1) + input('TargetDistance', 2, .1, 20, .1) + select('Side', 'Long|Short') +
     '<label>Thesis<input id="reason" maxlength="120" placeholder="Why here?"></label>' + button('Open', enter) + button('Flatten', () => {
         if (position) closeTrade(price() - position.d * slip(), 'Manual')
     }))
+const ticket = document.createElement('aside')
+ticket.innerHTML = '<h2>Paper order</h2>'
+by('view').before(ticket)
+for (const el of Array.from(by('controls').children).slice(7)) ticket.append(el)
 by('Scenario').onchange = () => {
+    pauseReplay();
     tick = 30;
     position = null
 }
 const tape = () => data[idx('Scenario')],
     price = () => tape()[tick - 1].c,
     slip = () => idx('Scenario') === 3 ? .15 : .02
+
+function pauseReplay() {
+    clearInterval(timer);
+    timer = null;
+    document.querySelector('.play').textContent = 'Play'
+}
+by('Speed').onchange = () => {
+    if (timer) {
+        clearInterval(timer);
+        timer = setInterval(() => update(step), 800 / 2 ** idx('Speed'))
+    }
+}
 
 function plan() {
     const d = idx('Side') ? -1 : 1,
@@ -28,7 +46,8 @@ function plan() {
         d,
         b,
         p,
-        n: Math.floor(b / s),
+        n: Math.floor((b + 1e-9) / (s + (idx('Sizing') ? 0 : slip()))),
+        risk: s + slip(),
         stop: p - d * s,
         target: p + d * t,
         rr: t / s,
@@ -58,9 +77,13 @@ function closeTrade(exit, tag) {
 }
 
 function step() {
-    if (tick === 240) return
+    if (tick === 240) {
+        pauseReplay();
+        return
+    }
     const x = tape()[tick++],
         p = position
+    if (tick === 240) pauseReplay();
     if (!p) return
     if (p.d === 1 ? x.l <= p.stop : x.h >= p.stop) closeTrade(p.stop - p.d * slip(), 'Stop')
     else if (p.d === 1 ? x.h >= p.target : x.l <= p.target) closeTrade(p.target, 'Target')
@@ -100,6 +123,7 @@ function render() {
         recent = a.slice(-15),
         vol = Math.sqrt(sum(recent.map(b => (b.c - b.o) ** 2)) / recent.length)
     const change = x.c - recent[0].o
+    const visible = log.filter(t => t.scenario === val('Scenario') && t.end <= tick)
     view('<p>Rewind or a scenario change clears open plans. Completed notes reappear at their exit minute. Export before leaving.</p>' + stats({
             Minute: tick,
             Last: f(x.c),
@@ -116,9 +140,11 @@ function render() {
             Stop: f(p.stop),
             Target: f(p.target),
             'Reward / risk': f(p.rr),
-            'Slip / unit': slip()
-        })) +
-        panel('Journal • minute annotations', table(['Time', 'Side / size', 'Stop / target', 'Thesis', 'Entry → exit', 'Outcome', 'P&L', 'Budget', 'Review'], log.filter(t => t.scenario === val('Scenario') && t.end <= tick).map((t, i) => [t.start + '–' + t.end, t.d * t.n, f(t.stop) + ' / ' + f(t.target), escapeText(t.why), f(t.p) + ' → ' + f(t.exit), t.tag, f(t.pnl), t.b + (-t.pnl > t.b ? ' breached' : ' respected'), button(t.note ? 'Edit analysis' : 'Add analysis', () => {
+            'Slip / unit': slip(),
+            'Stop loss incl. slip': f(p.n * p.risk),
+            'Budget': p.b
+        }) + '<p>' + (p.n * p.risk > p.b + 1e-8 ? 'Over budget at the modeled stop.' : 'Within budget at the modeled stop.') + ' A stop can fill worse than its trigger. Compare sizing modes before entering.</p>') +
+        panel('Journal • ' + visible.filter(t => t.n * t.risk <= t.b + 1e-8).length + ' of ' + visible.length + ' entries sized within budget', table(['Time', 'Side / size', 'Stop / target', 'Thesis', 'Entry → exit', 'Outcome', 'P&L', 'Budget', 'Plan at entry', 'Result / budget', 'Review'], visible.map((t, i) => [t.start + '–' + t.end, t.d * t.n, f(t.stop) + ' / ' + f(t.target), escapeText(t.why), f(t.p) + ' → ' + f(t.exit), t.tag, f(t.pnl), t.b + (-t.pnl > t.b + 1e-8 ? ' breached' : ' respected'), t.risk * t.n > t.b + 1e-8 ? 'Over budget' : 'Within budget', f(t.pnl / t.b) + '×', button(t.note ? 'Edit analysis' : 'Add analysis', () => {
             t.note = prompt('Review your decision', t.note) ?? t.note
         }) + escapeText(t.note)]))))
 }
